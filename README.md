@@ -8,6 +8,7 @@ Agent templates for [herdr-core](https://github.com/herdrdev/herdr-core) (`hc`).
 | `peer-reviewer` | Quick read-only review of uncommitted or unpushed changes before a push. |
 | `pr-reviewer` | Thorough read-only review of an open PR in its own git worktree. |
 | `rust-reviewer` | Read-only review of a Rust crate or workspace against the [rusty-dev](https://github.com/kerryhatcher/rusty-dev) standards, using bessemer and cargo checks. |
+| `backlog-manager` | Backlog manager (Opus). Takes a GitHub issue, a list of issues or a milestone, works out dependencies and what can run in parallel, splits the issues into waves, and hands each wave to `lead-dev`. Read-only on code and GitHub. |
 | `lead-dev` | Senior polyglot lead (Sonnet). Doesn't write code: plans the work, runs a team of dev agents, each in its own worktree under `~/worktrees/<repo>/`, guides them, and reviews every branch before it's pushed or opened as a PR. |
 | `python-dev` | Python developer (Haiku) on a lead's team. |
 | `rust-dev` | Rust developer (Haiku), held to the rusty-dev standards. |
@@ -15,6 +16,7 @@ Agent templates for [herdr-core](https://github.com/herdrdev/herdr-core) (`hc`).
 | `webui-dev` | Web UI developer (Haiku) that designs with the impeccable skill. |
 | `shell-dev` | Bash/Zsh developer (Haiku). |
 | `terraform-dev` | Terraform/OpenTofu developer (Haiku). Writes and validates code; never applies or touches state. |
+| `ci-dev` | CI/CD developer (Haiku) for GitHub Actions and other pipelines. Lints with actionlint and zizmor; never triggers runs or touches secrets. |
 
 The `*-dev` templates are meant to be started by `lead-dev`, which gives each
 one a worktree, a branch (`dev/<name>`) and a brief. Devs commit on their
@@ -59,6 +61,11 @@ hc run --bg --name pr --cwd /path/to/repo pr-reviewer \
 ```
 
 ```sh
+hc run --bg --name backlog --cwd /path/to/repo backlog-manager \
+  "Milestone v0.3. Open one PR per issue; I'll merge them. Report with hc send $HC_TERMINAL_ID."
+```
+
+```sh
 hc run --bg --name lead --cwd /path/to/repo lead-dev \
   "Add rate limiting to the API and a settings page for it. Push and open a PR when approved. Report with hc send $HC_TERMINAL_ID."
 hc attach lead   # watch or steer it; Ctrl+\ detaches
@@ -97,6 +104,8 @@ fails if one doesn't. Each reviewer also has an allowlist of the commands its
 instructions use. Those run without a check. Auto mode's classifier decides
 on anything else, and the deny rules always refuse.
 
+- `settings/backlog.json` holds the backlog manager's: read-only `git` and
+  `gh` (`gh api` limited to GET requests), and starting and steering a lead.
 - `settings/dev.json` holds the rules all `*-dev` templates share (no push,
   PRs, stash, branch switching or agents), and `settings/lead.json` the
   lead's (no editing, committing or force-pushing; hc and read-only git on
