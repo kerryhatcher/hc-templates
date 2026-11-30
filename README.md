@@ -81,8 +81,12 @@ TruffleHog reports only secrets that it verified as live, or couldn't verify
 (`--results=verified,unknown`). trivy matches secret patterns, so it catches
 the rest, but it skips files whose names look like tests.
 
-Hook revisions and actions are pinned to commit SHAs. Dependabot updates the
-actions after a 7-day cooldown. Update the hooks with
+Hook revisions and actions are pinned to commit SHAs, never tags. Three things
+enforce this: `zizmor.yml` fails any action that isn't pinned to a SHA
+(`actions/*` included), the repository's Actions setting requires SHA pinning,
+and the TruffleHog action's container image is pinned by digest in `ci.yml`.
+Dependabot updates the actions after a 7-day cooldown. It doesn't update the
+TruffleHog image digest, so bump that by hand when the action moves. Update the hooks with
 `pre-commit autoupdate --freeze` and bump `markdownlint-cli2@<version>` in
 `.pre-commit-config.yaml` by hand. Pick releases that are at least 7 days old.
 
