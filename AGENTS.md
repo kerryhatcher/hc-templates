@@ -41,6 +41,7 @@ command: <program and flags to launch, including the model>
 - Put the caller's address in the task, not the template. Callers pass `$HC_TERMINAL_ID` when they launch.
 - Give an output format (verdict, ordered findings with `file:line`) so callers can act on the result.
 - Pin models explicitly in `command`.
+- Start Claude agents with `--permission-mode auto`. `just check` enforces it.
 - Use `~/worktrees/<repo>/` for any worktrees a template creates, and have it clean them up.
 - Keep each template to one role. Don't write one template that does several jobs.
 

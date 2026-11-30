@@ -7,6 +7,7 @@ Agent templates for [herdr-core](https://github.com/herdrdev/herdr-core) (`hc`).
 | --- | --- |
 | `peer-reviewer` | Quick read-only review of uncommitted or unpushed changes before a push. |
 | `pr-reviewer` | Thorough read-only review of an open PR in its own git worktree. |
+| `rust-reviewer` | Read-only review of a Rust crate or workspace against the [rusty-dev](https://github.com/kerryhatcher/rusty-dev) standards, using bessemer and cargo checks. |
 
 ## Install
 
@@ -22,7 +23,7 @@ just uninstall  # remove the symlinks
 Edits to files in `templates/` and `settings/` take effect immediately through
 the symlinks. Run `just install` again after adding or renaming a file.
 
-The reviewers pass `--add-dir ~/worktrees`, and Claude asks whether to trust a
+`peer-reviewer` and `pr-reviewer` pass `--add-dir ~/worktrees`, and Claude asks whether to trust a
 folder the first time it's added. Until you trust it, every launch stops on that
 prompt and hc reports `first_message.sent: false`. Trust it once so the answer
 lasts:
@@ -40,6 +41,25 @@ hc run --bg --name pr --cwd /path/to/repo pr-reviewer \
   "Review PR #42. Report with hc send $HC_TERMINAL_ID."
 ```
 
+```sh
+hc run --bg --name rust --cwd /path/to/rust-project rust-reviewer \
+  "Review the whole workspace at bessemer level 2. Report with hc send $HC_TERMINAL_ID."
+```
+
+`rust-reviewer` works best with the rusty-dev skills and tools installed. If
+they're missing, it falls back to the published guides and lists what it
+couldn't run:
+
+```sh
+npx skills add kerryhatcher/rusty-dev   # rust-dev and the platform skills
+cargo install bessemer --locked         # maturity checker
+cargo binstall -y cargo-nextest cargo-deny cargo-audit cargo-vet cargo-machete zizmor
+```
+
+It builds into `/tmp/hc-rust-review/<repo>/target`, not the project's
+`target/`, and leaves that folder there so reruns build faster. Delete it when
+you're done.
+
 ## Writing a template
 
 See [AGENTS.md](AGENTS.md) for the template format and conventions.
@@ -49,9 +69,10 @@ one-shot print mode.
 
 ### Permissions
 
-Reviewers run Claude in its default permission mode with an allowlist of the
-commands their instructions use. Anything outside the list stops and waits for
-a person, which hc reports as `blocked`.
+Every template starts Claude with `--permission-mode auto`, and `just check`
+fails if one doesn't. Each reviewer also has an allowlist of the commands its
+instructions use. Those run without a check. Auto mode's classifier decides
+on anything else, and the deny rules always refuse.
 
 - `settings/reviewer.json` holds the rules both reviewers share: the allow
   list of read-only commands and the deny list of tools and write commands.
@@ -72,4 +93,5 @@ Known limits of the allowlist:
   branch. The prose rules cover these, not the tool settings.
 - Commands that use a token prefix (`GH_TOKEN="$(gh auth token ...)" gh ...`)
   or a one-off credential helper for `git fetch`, both needed for
-  `github.com/kerryhatcher/*`, don't match and will prompt.
+  `github.com/kerryhatcher/*`, don't match the allowlist, so auto mode
+  decides whether they run.

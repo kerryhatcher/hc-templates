@@ -44,6 +44,9 @@ check-files:
         bare="$(sed -E 's/"[^"]*"//g; s/'"'"'[^'"'"']*'"'"'//g' <<<"$cmd")"
         grep -Eq '(^| )(-p|--print)( |$)' <<<"$bare" && { echo "$f: command uses a one-shot print mode"; status=1; }
         grep -Eq -- '--model +claude-[a-z0-9-]+' <<<"$cmd" || { echo "$f: command does not pin a full model ID"; status=1; }
+        if grep -Eq '^claude( |$)' <<<"$cmd"; then
+            grep -Eq -- '--permission-mode +auto( |$)' <<<"$cmd" || { echo "$f: command does not start in auto mode (--permission-mode auto)"; status=1; }
+        fi
         for s in $(grep -Eo -- '--settings +~/\.config/herdr-core/hc-templates/[^ ]+' <<<"$cmd" | sed 's|.*/hc-templates/||'); do
             [ -f "{{justfile_directory()}}/settings/$s" ] || { echo "$f: --settings file settings/$s not in repo"; status=1; }
         done
