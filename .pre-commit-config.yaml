@@ -61,6 +61,9 @@ repos:
         entry: bunx --bun markdownlint-cli2@0.24.2
         language: system
         types: [markdown]
+        # One process for all files. Parallel bunx runs race to install the
+        # package into Bun's cache and fail with EEXIST or ENOENT.
+        require_serial: true
 
       - id: just-fmt
         name: just --fmt --check
