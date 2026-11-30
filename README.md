@@ -8,6 +8,18 @@ Agent templates for [herdr-core](https://github.com/herdrdev/herdr-core) (`hc`).
 | `peer-reviewer` | Quick read-only review of uncommitted or unpushed changes before a push. |
 | `pr-reviewer` | Thorough read-only review of an open PR in its own git worktree. |
 | `rust-reviewer` | Read-only review of a Rust crate or workspace against the [rusty-dev](https://github.com/kerryhatcher/rusty-dev) standards, using bessemer and cargo checks. |
+| `lead-dev` | Senior polyglot lead (Sonnet). Doesn't write code: plans the work, runs a team of dev agents, each in its own worktree under `~/worktrees/<repo>/`, guides them, and reviews every branch before it's pushed or opened as a PR. |
+| `python-dev` | Python developer (Haiku) on a lead's team. |
+| `rust-dev` | Rust developer (Haiku), held to the rusty-dev standards. |
+| `js-dev` | JavaScript/TypeScript developer (Haiku) for Node or Bun. |
+| `webui-dev` | Web UI developer (Haiku) that designs with the impeccable skill. |
+| `shell-dev` | Bash/Zsh developer (Haiku). |
+| `terraform-dev` | Terraform/OpenTofu developer (Haiku). Writes and validates code; never applies or touches state. |
+
+The `*-dev` templates are meant to be started by `lead-dev`, which gives each
+one a worktree, a branch (`dev/<name>`) and a brief. Devs commit on their
+branch but can't push, open PRs, stash or start agents. Only the lead pushes,
+and only after its review approves the branch and the task allows a push.
 
 ## Install
 
@@ -23,7 +35,7 @@ just uninstall  # remove the symlinks
 Edits to files in `templates/` and `settings/` take effect immediately through
 the symlinks. Run `just install` again after adding or renaming a file.
 
-`peer-reviewer` and `pr-reviewer` pass `--add-dir ~/worktrees`, and Claude asks whether to trust a
+`peer-reviewer`, `pr-reviewer` and `lead-dev` pass `--add-dir ~/worktrees`, and dev agents start inside it, and Claude asks whether to trust a
 folder the first time it's added. Until you trust it, every launch stops on that
 prompt and hc reports `first_message.sent: false`. Trust it once so the answer
 lasts:
@@ -32,6 +44,11 @@ lasts:
 mkdir -p ~/worktrees && cd ~/worktrees && claude   # choose "Yes", then exit
 ```
 
+`lead-dev` can also accept the trust prompt itself, for worktrees it has just
+created for a dev (`hc keys <dev> down`, check the cursor, then `hc keys
+<dev> enter`), and then relaunches that dev. It won't answer any other
+prompt.
+
 ## Use
 
 ```sh
@@ -39,6 +56,12 @@ hc run --bg --name review --cwd /path/to/repo peer-reviewer \
   "Review my unpushed changes. Report with hc send $HC_TERMINAL_ID."
 hc run --bg --name pr --cwd /path/to/repo pr-reviewer \
   "Review PR #42. Report with hc send $HC_TERMINAL_ID."
+```
+
+```sh
+hc run --bg --name lead --cwd /path/to/repo lead-dev \
+  "Add rate limiting to the API and a settings page for it. Push and open a PR when approved. Report with hc send $HC_TERMINAL_ID."
+hc attach lead   # watch or steer it; Ctrl+\ detaches
 ```
 
 ```sh
@@ -74,6 +97,10 @@ fails if one doesn't. Each reviewer also has an allowlist of the commands its
 instructions use. Those run without a check. Auto mode's classifier decides
 on anything else, and the deny rules always refuse.
 
+- `settings/dev.json` holds the rules all `*-dev` templates share (no push,
+  PRs, stash, branch switching or agents), and `settings/lead.json` the
+  lead's (no editing, committing or force-pushing; hc and read-only git on
+  `~/worktrees`).
 - `settings/reviewer.json` holds the rules both reviewers share: the allow
   list of read-only commands and the deny list of tools and write commands.
   Templates load it with `--settings ~/.config/herdr-core/hc-templates/reviewer.json`.
