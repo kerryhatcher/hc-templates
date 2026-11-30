@@ -51,5 +51,6 @@ command: <program and flags to launch, including the model>
 2. Run `just install` to link it, then `hc templates` to confirm it appears.
 3. Try it with `hc run --bg --name <x> <template> "<task>"` on a small, safe task. Check `first_message.sent` in the result.
 4. Clean up with `hc kill <x>; hc rm <x>`.
+5. Run `just ci` before you commit. It runs the same lint, format and security checks as CI and the git hooks (`just hooks` installs them).
 
 Only `.md` files in `templates/` and `.json` files in `settings/` are installed. Don't edit `~/.config/herdr-core/templates/` or `~/.config/herdr-core/hc-templates/` directly; the files there are symlinks back to this repo.

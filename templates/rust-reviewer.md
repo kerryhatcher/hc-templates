@@ -31,7 +31,7 @@ its code checked for Rust-specific problems.
 
 ## Where the rusty-dev standards are
 
-rusty-dev (https://github.com/kerryhatcher/rusty-dev) holds the standards you
+[rusty-dev](https://github.com/kerryhatcher/rusty-dev) holds the standards you
 review against. Do not guess at them; look them up, using the first source
 that works:
 

@@ -1,0 +1,3 @@
+[default.extend-words]
+# Rust TUI crate, named in rust-reviewer.md.
+ratatui = "ratatui"

@@ -60,6 +60,32 @@ It builds into `/tmp/hc-rust-review/<repo>/target`, not the project's
 `target/`, and leaves that folder there so reruns build faster. Delete it when
 you're done.
 
+## Development
+
+Needs [pre-commit](https://pre-commit.com/), [trivy](https://trivy.dev/),
+[TruffleHog](https://github.com/trufflesecurity/trufflehog) and
+[Bun](https://bun.sh/) (`brew install pre-commit trivy trufflehog oven-sh/bun/bun`).
+
+```sh
+just hooks   # install the pre-commit and pre-push git hooks
+just ci      # run every check that CI runs
+```
+
+| When | Checks |
+| --- | --- |
+| Every commit | Whitespace, line endings and end-of-file fixes; YAML, JSON and TOML syntax; merge-conflict markers; private keys; [markdownlint](https://github.com/DavidAnson/markdownlint-cli2) (through `bunx`); [typos](https://github.com/crate-ci/typos); [actionlint](https://github.com/rhysd/actionlint) and [zizmor](https://github.com/zizmorcore/zizmor) for workflows; `just --fmt --check`; `just check-files` |
+| Every push | trivy (vulnerabilities, secrets, misconfigurations) and TruffleHog (secrets in git history). A failure blocks the push. |
+| GitHub Actions | All of the above, on every push to every branch and on every pull request (`.github/workflows/ci.yml`) |
+
+TruffleHog reports only secrets that it verified as live, or couldn't verify
+(`--results=verified,unknown`). trivy matches secret patterns, so it catches
+the rest, but it skips files whose names look like tests.
+
+Hook revisions and actions are pinned to commit SHAs. Dependabot updates the
+actions after a 7-day cooldown. Update the hooks with
+`pre-commit autoupdate --freeze` and bump `markdownlint-cli2@<version>` in
+`.pre-commit-config.yaml` by hand. Pick releases that are at least 7 days old.
+
 ## Writing a template
 
 See [AGENTS.md](AGENTS.md) for the template format and conventions.

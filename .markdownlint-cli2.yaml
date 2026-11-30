@@ -1,0 +1,6 @@
+config:
+  # Prose is wrapped by hand, and template frontmatter `command` lines are
+  # one long line by necessity.
+  MD013: false
+  # Templates start with frontmatter and have no top-level heading.
+  MD041: false

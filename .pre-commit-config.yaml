@@ -1,0 +1,93 @@
+# Git hooks for this repo, run by https://pre-commit.com.
+# Install them with `just hooks`. Run everything CI runs with `just ci`.
+#
+# Fast lint and format checks run on every commit. The trivy and trufflehog
+# security scans run before every push (and on demand with
+# `pre-commit run --hook-stage manual`), and block the push if they fail.
+#
+# Revisions are frozen to commit SHAs. To update them, run
+# `pre-commit autoupdate --freeze`, then check that each new release is at
+# least 7 days old before you commit it.
+
+default_install_hook_types: [pre-commit, pre-push]
+default_stages: [pre-commit]
+minimum_pre_commit_version: "4.0.0"
+# zizmor's hook needs Python 3.11 or later.
+default_language_version:
+  python: python3.12
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c # frozen: v6.0.0
+    hooks:
+      - id: trailing-whitespace
+        args: [--markdown-linebreak-ext=md]
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+        args: [--fix=lf]
+      - id: check-yaml
+      - id: check-json
+      - id: check-toml
+      - id: check-merge-conflict
+      - id: check-case-conflict
+      - id: check-added-large-files
+      - id: check-executables-have-shebangs
+      - id: check-shebang-scripts-are-executable
+      - id: detect-private-key
+
+  - repo: https://github.com/crate-ci/typos
+    rev: 276087d9a4f06398b3e04825487805e2d7375888 # frozen: v1.52.2
+    hooks:
+      - id: typos
+        # Report only; don't rewrite files.
+        args: [--force-exclude]
+
+  - repo: https://github.com/rhysd/actionlint
+    rev: 914e7df21a07ef503a81201c76d2b11c789d3fca # frozen: v1.7.12
+    hooks:
+      - id: actionlint
+
+  - repo: https://github.com/zizmorcore/zizmor-pre-commit
+    rev: 0eb9e4a60caf04df64b499ed1e8bef55f4440eae # frozen: v1.33.0
+    hooks:
+      - id: zizmor
+
+  - repo: local
+    hooks:
+      # Run through Bun rather than pre-commit's Node install. Keep the
+      # version pinned; bump it by hand to a release at least 7 days old.
+      - id: markdownlint-cli2
+        name: markdownlint-cli2
+        entry: bunx --bun markdownlint-cli2@0.24.2
+        language: system
+        types: [markdown]
+
+      - id: just-fmt
+        name: just --fmt --check
+        entry: just --fmt --check
+        language: system
+        files: ^justfile$
+        pass_filenames: false
+
+      - id: template-files
+        name: template frontmatter and settings (just check-files)
+        entry: just check-files
+        language: system
+        files: ^(templates/.*\.md|settings/.*\.json|justfile)$
+        pass_filenames: false
+
+      - id: trivy
+        name: trivy (vulnerabilities, secrets, misconfigurations)
+        entry: trivy fs --quiet --scanners vuln,secret,misconfig --exit-code 1 --skip-dirs .git .
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push, manual]
+
+      - id: trufflehog
+        name: trufflehog (secrets in git history)
+        entry: trufflehog git file://. --results=verified,unknown --fail --no-update
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-push, manual]
